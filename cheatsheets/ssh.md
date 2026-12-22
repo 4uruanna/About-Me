@@ -26,18 +26,18 @@
 
 ## 🔌 Connexion
 
-| Commande                                     | Description                                                             |
-| -------------------------------------------- | ----------------------------------------------------------------------- |
-| `ssh alice@serveur`                          | Ouvre un shell distant (sans `alice@` : nom de l'utilisateur local)     |
-| `ssh -p 2222 alice@serveur`                  | Utilise un autre port que le 22                                         |
-| `ssh -i ~/.ssh/id_ed25519_pro alice@serveur` | Utilise une clé précise                                                 |
-| `ssh serveur 'df -h /'`                      | Exécute une commande et renvoie son code de retour (255 : échec de ssh) |
-| `ssh -t serveur 'sudo vim /etc/hosts'`       | Force un terminal, nécessaire à `sudo` (mot de passe), `vim`, `top`…    |
-| `ssh -J bastion serveur`                     | Passe par un rebond (plusieurs : `-J rebond1,rebond2`)                  |
-| `ssh -o ConnectTimeout=5 serveur`            | Passe une option de `ssh_config`                                        |
-| `ssh -F ./autre_config serveur`              | Lit un autre fichier de configuration (`-F none` : aucun)               |
-| `ssh -G serveur`                             | Affiche la configuration finale, sans se connecter                      |
-| `ssh -v serveur`                             | Détaille les étapes de la connexion (jusqu'à `-vvv`)                    |
+| Commande                                     | Description                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `ssh alice@serveur`                          | Ouvre un shell distant (sans `alice@` : nom de l'utilisateur local)                   |
+| `ssh -p 2222 alice@serveur`                  | Utilise un autre port que le 22                                                       |
+| `ssh -i ~/.ssh/id_ed25519_pro alice@serveur` | Propose cette clé en plus de celles de l'agent (`-o IdentitiesOnly=yes` : elle seule) |
+| `ssh serveur 'df -h /'`                      | Exécute une commande et renvoie son code de retour (255 : échec de ssh)               |
+| `ssh -t serveur 'sudo vim /etc/hosts'`       | Force un terminal, nécessaire à `sudo` (mot de passe), `vim`, `top`…                  |
+| `ssh -J bastion serveur`                     | Passe par un rebond (plusieurs : `-J rebond1,rebond2`)                                |
+| `ssh -o ConnectTimeout=5 serveur`            | Passe une option de `ssh_config`                                                      |
+| `ssh -F ./autre_config serveur`              | Lit un autre fichier de configuration (`-F none` : aucun)                             |
+| `ssh -G serveur`                             | Affiche la configuration finale, sans se connecter                                    |
+| `ssh -v serveur`                             | Détaille les étapes de la connexion (jusqu'à `-vvv`)                                  |
 
 ---
 
@@ -126,6 +126,7 @@ Host web* db1
 # Équipement ancien : réactive des algorithmes désactivés, pour cet hôte seulement
 Host vieux-switch
     HostName 192.0.2.10
+    IdentityFile ~/.ssh/id_rsa_ancien
     HostKeyAlgorithms +ssh-rsa
     PubkeyAcceptedAlgorithms +ssh-rsa
     KexAlgorithms +diffie-hellman-group14-sha1
@@ -206,9 +207,9 @@ ssh serveur 'tar -czf - -C /srv/www site' | tar -xzf -
 | `ssh -S none -N -L 8080:localhost:80 serveur` | Garde le tunnel seul, sans shell (`-f` : en arrière-plan)  |
 | `ssh -W cible:22 bastion`                     | Relie l'entrée et la sortie standard à `cible:22`          |
 
-`-S none` écarte le multiplexage du bloc `Host *` plus haut : sans lui, `ssh -N` rend la main aussitôt et le tunnel se ferme après 10 min d'inactivité (`ControlPersist`).
+`-S none` écarte le multiplexage du bloc `Host *` plus haut : sans lui, le tunnel appartient à la connexion partagée. Il reste alors ouvert après la fin de `ssh -N`, même par `Ctrl+C`, puis se ferme après 10 min d'inactivité (`ControlPersist`).
 
-Par défaut, ces ports n'écoutent que sur la boucle locale. Pour les ouvrir au réseau : `-L 0.0.0.0:8080:cible:80` (ou `-g`), ou `-R 0.0.0.0:9000:cible:3000` si le serveur a `GatewayPorts clientspecified` (`yes` : toujours ouvert).
+Par défaut, ces ports n'écoutent que sur la boucle locale. Pour les ouvrir au réseau : `-L 0.0.0.0:8080:cible:80`, ou `-R 0.0.0.0:9000:cible:3000` si le serveur a `GatewayPorts clientspecified` (`yes` : toujours ouvert).
 
 > ⚠️ **Attention** : un port ouvert au réseau est utilisable par tous, sans authentification SSH.
 
@@ -225,7 +226,14 @@ Par défaut, ces ports n'écoutent que sur la boucle locale. Pour les ouvrir au 
 | `sudo sshd -T`                              | Affiche la configuration que donnent les fichiers, rechargée ou non (`-C user=alice,addr=192.0.2.7` : `Match` compris) |
 | `sudo journalctl -u ssh -f`                 | Suit les connexions et les refus                                                                                       |
 
-Changer de port : l'ouvrir d'abord dans le pare-feu, puis ajouter `Port 2222` dans `sshd_config.d/`. Si `ssh.socket` est actif : `sudo systemctl edit ssh.socket`, y écrire `[Socket]`, une ligne `ListenStream=` vide (retire le port 22) et `ListenStream=2222`, puis `sudo systemctl restart ssh.socket`.
+Changer de port : l'ouvrir d'abord dans le pare-feu, puis ajouter `Port 2222` dans `sshd_config.d/` et recharger. Si `ssh.socket` est actif, c'est lui qu'il faut régler :
+
+```bash
+# Dans l'éditeur, écrire 3 lignes : [Socket], ListenStream= (vide : retire le port 22), ListenStream=2222
+sudo systemctl edit ssh.socket
+sudo systemctl stop ssh.service      # sinon la suite échoue ; les sessions ouvertes restent
+sudo systemctl restart ssh.socket    # écoute sur le nouveau port
+```
 
 ### 🔐 Durcissement
 
@@ -285,7 +293,7 @@ Une clé par ligne, précédée si besoin d'options séparées par des virgules,
 ```text
 # Sauvegarde : une seule commande possible, depuis un seul réseau
 restrict,command="/usr/local/bin/sauvegarde.sh",from="192.0.2.0/24" ssh-ed25519 AAAA... sauvegarde
-# Tunnel vers PostgreSQL uniquement (permitlisten bloque -R), jusqu'à fin 2027
+# Tunnel vers PostgreSQL uniquement (permitlisten : aucun port ouvert par -R), jusqu'à fin 2027
 restrict,port-forwarding,permitopen="127.0.0.1:5432",permitlisten="localhost:1",command="/bin/false",expiry-time="20280101" ssh-ed25519 AAAA... tunnel
 ```
 
@@ -419,9 +427,9 @@ OpenSSH 10.0 a supprimé les clés DSA et négocie par défaut l'échange post-q
 ```bash
 # Teste la connexion à GitHub (port 22 bloqué : HostName ssh.github.com et Port 443)
 ssh -T git@github.com
-# Clé dédiée à un dépôt : au clonage, puis dans le dépôt
-GIT_SSH_COMMAND='ssh -i ~/.ssh/id_ed25519_pro -o IdentitiesOnly=yes' git clone git@github.com:alice/projet.git
-git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519_pro -o IdentitiesOnly=yes'
+# Clé dédiée à un dépôt : au clonage, puis dans le dépôt (-S none : la connexion partagée garderait l'autre clé)
+GIT_SSH_COMMAND='ssh -S none -i ~/.ssh/id_ed25519_pro -o IdentitiesOnly=yes' git clone git@github.com:alice/projet.git
+git config core.sshCommand 'ssh -S none -i ~/.ssh/id_ed25519_pro -o IdentitiesOnly=yes'
 ```
 
 ---

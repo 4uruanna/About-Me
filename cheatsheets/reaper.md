@@ -241,12 +241,14 @@ Une lane est une voie à l'intérieur d'une piste, qui reçoit une passe d'enreg
 
 > ⚠️ **Attention** : `Alt+clic` sur le bouton FX d'une piste retire toute sa chaîne d'effets.
 
-- **En parallèle** : clic droit sur un effet > Run selected FX in parallel with previous FX. Menu FX > Add FX container regroupe plusieurs effets.
+- **En parallèle** : clic droit sur un effet > Run selected FX in parallel with previous FX.
+- **Regrouper des effets** : les sélectionner, puis clic droit > Move FX to container.
 - **Input FX** : traite le son à l'enregistrement, de façon définitive.
 - **Monitoring FX** (`Shift+clic` sur le bouton FX du master) : pour l'écoute seulement, jamais dans les rendus.
 - **Gel** : clic droit sur la piste > Render/freeze tracks la convertit en audio, Unfreeze tracks la rétablit.
 - **Effets fournis** : ReaEQ (égaliseur), ReaComp (compresseur), ReaXComp (multibande), ReaGate (porte), ReaLimit (limiteur), ReaDelay (délai), ReaVerb (réverbération à convolution), ReaFIR (réduction de bruit en mode Subtract).
 - **Formats acceptés** : VST2, VST3, CLAP, LV2 et JSFX partout, AU sous macOS, DX sous Windows.
+- **Plug-in VST introuvable** : dans Preferences > Plug-ins > VST, ajouter son dossier par « Edit path list… » puis « Add path… », et cliquer sur « Re-scan ».
 
 ### 🔗 Envoi et Sidechain
 
@@ -285,17 +287,18 @@ Glisser le bouton Route d'une piste sur une autre crée un envoi, post-fader par
 
 ## 🎹 Éditeur MIDI
 
-| Raccourci ou menu                     | Action                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------- |
-| Insert > New MIDI Item                | Crée un item MIDI vide sur la piste                                                |
-| `Ctrl+Alt+E` ou double-clic / `E`     | Ouvre l'item dans l'éditeur MIDI / dans l'éditeur en ligne, sur la piste           |
-| `Alt+1` / `Alt+2` / `Alt+3` / `Alt+4` | Affiche piano roll / notes nommées / liste d'événements / partition                |
-| `I` / `Insert`                        | Insère une note au curseur d'édition / sous la souris                              |
-| `Ctrl+↑` / `Ctrl+↓`                   | Transpose d'un demi-ton (`Alt+Num 8` / `Alt+Num 2` : d'une octave)                 |
-| `Ctrl+←` / `Ctrl+→`                   | Décale d'une unité de grille                                                       |
-| `S` / `Q`                             | Scinde les notes au curseur / ouvre la quantification (retour : Edit > Unquantize) |
-| `Alt+M` / `Ctrl+F2`                   | Rend les notes muettes / ouvre leurs propriétés (hauteur, vélocité, durée…)        |
-| `Alt+B` / `F3`                        | Affiche le clavier MIDI virtuel / coupe les notes bloquées                         |
+| Raccourci ou menu                        | Action                                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Insert > Virtual instrument on new track | Crée une piste armée avec son instrument, qui donne un son aux notes MIDI          |
+| Insert > New MIDI Item                   | Crée un item MIDI vide sur la piste                                                |
+| `Ctrl+Alt+E` ou double-clic / `E`        | Ouvre l'item dans l'éditeur MIDI / dans l'éditeur en ligne, sur la piste           |
+| `Alt+1` / `Alt+2` / `Alt+3` / `Alt+4`    | Affiche piano roll / notes nommées / liste d'événements / partition                |
+| `I` / `Insert`                           | Insère une note au curseur d'édition / sous la souris                              |
+| `Ctrl+↑` / `Ctrl+↓`                      | Transpose d'un demi-ton (`Alt+Num 8` / `Alt+Num 2` : d'une octave)                 |
+| `Ctrl+←` / `Ctrl+→`                      | Décale d'une unité de grille                                                       |
+| `S` / `Q`                                | Scinde les notes au curseur / ouvre la quantification (retour : Edit > Unquantize) |
+| `Alt+M` / `Ctrl+F2`                      | Rend les notes muettes / ouvre leurs propriétés (hauteur, vélocité, durée…)        |
+| `Alt+B` / `F3`                           | Affiche le clavier MIDI virtuel / coupe les notes bloquées                         |
 
 | Geste          | Dans le vide               | Sur une note                               |
 | -------------- | -------------------------- | ------------------------------------------ |
@@ -315,7 +318,8 @@ Glisser le bouton Route d'une piste sur une autre crée un envoi, post-fader par
 | --------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Glisser / `Ctrl+glisser` un item                          | Le déplace / le copie (avec `Shift` : sans aimantation)                    |
 | `Alt+glisser` un item                                     | Fait glisser le son à l'intérieur, sans bouger l'item                      |
-| `Alt+glisser` le bord d'un item                           | Étire ou comprime le son                                                   |
+| Glisser / `Alt+glisser` le bord d'un item                 | Rogne ou rallonge l'item / étire ou comprime le son                        |
+| Glisser un coin supérieur d'un item                       | Règle son fondu d'entrée ou de sortie                                      |
 | Glisser le bord supérieur d'un item vers le bas           | Baisse son volume                                                          |
 | `Ctrl+clic` / `Alt+clic` sur un fondu                     | Change sa forme / le supprime                                              |
 | Clic droit et glisser                                     | Sélectionne les items encadrés (avec `Ctrl+Alt` : zoome)                   |
@@ -350,15 +354,15 @@ Tous ces gestes se changent dans Preferences > Editing Behavior > Mouse Modifier
 
 ### 📤 Fenêtre Render
 
-| Réglage                              | Usage                                                                              |
-| ------------------------------------ | ---------------------------------------------------------------------------------- |
-| Source                               | Master mix, pistes sélectionnées (stems), items, matrice de régions ou zones Razor |
-| Bounds                               | Projet entier, sélection temporelle, régions, marqueurs ou plage libre             |
-| Tail                                 | Prolonge le rendu pour ne pas couper réverbérations et délais                      |
-| Primary / Secondary output format    | Produit deux formats en un rendu, par exemple WAV et MP3                           |
-| Postprocess                          | Normalise (LUFS-I, True peak, RMS-I…), limite, ajoute des fondus                   |
-| Dry run                              | Mesure le niveau sonore sans écrire de fichier                                     |
-| Queued renders > Add to render queue | Fige le projet dans la file : après une modification, le retirer puis le rajouter  |
+| Réglage                           | Usage                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| Source                            | Master mix, pistes sélectionnées (stems), items, matrice de régions ou zones Razor |
+| Bounds                            | Projet entier, sélection temporelle, régions, marqueurs ou plage libre             |
+| Tail                              | Prolonge le rendu pour ne pas couper réverbérations et délais                      |
+| Primary / Secondary output format | Produit deux formats en un rendu, par exemple WAV et MP3                           |
+| Postprocess                       | Normalise (LUFS-I, True peak, RMS-I…), limite, ajoute des fondus                   |
+| Dry run                           | Mesure le niveau sonore sans écrire de fichier                                     |
+| Queue… > Add to render queue      | Fige le projet dans la file : après une modification, le retirer puis le rajouter  |
 
 - **Bornes nommées** : les marqueurs `=START` et `=END` délimitent le rendu du projet entier.
 - **Jokers du nom de fichier** : `$project`, `$track`, `$tracknumber`, `$region`, `$item`, et `$filenumber[01]` pour numéroter 01, 02… Un `/` (macOS) ou un `\` (Windows) entre deux jokers crée un sous-dossier.
@@ -392,7 +396,7 @@ reaper.Undo_EndBlock("Numéroter les pistes", -1)
 
 ### 📦 SWS et ReaPack
 
-- [**SWS/S&M**](https://sws-extension.org/) 2.14.0 : ajoute de nombreuses actions. Installateur sous Windows. Sous Linux, extraire l'archive dans le dossier de ressources ; sous macOS, glisser le fichier dans son sous-dossier `UserPlugins`.
+- [**SWS/S&M**](https://sws-extension.org/) 2.14.0 : ajoute de nombreuses actions. À partir de REAPER 7.86, déposer son `.ReaperPkg`, commun à tous les systèmes, sur la fenêtre de REAPER, puis redémarrer. Le même site garde les installateurs par système pour les versions plus anciennes.
 - [**ReaPack**](https://reapack.com/user-guide) 1.2.6 : installe et met à jour scripts, effets et extensions (menu Extensions > ReaPack). Importer son `.ReaperPkg` par l'action « File: Import configuration/package… » (REAPER 7.86), ou copier son fichier dans `UserPlugins`, puis redémarrer.
 - **Dépôts ReaPack** : Extensions > ReaPack > Import repositories, avec des dépôts de confiance seulement.
 - **macOS** : une extension bloquée au premier lancement s'autorise dans Réglages Système > Confidentialité et sécurité.

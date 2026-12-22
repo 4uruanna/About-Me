@@ -230,18 +230,18 @@ EOF
 sudo apt update
 ```
 
-La clé doit être lisible par l'utilisateur `_apt`. Son extension compte : `.asc` pour une clé en texte (`BEGIN PGP PUBLIC KEY BLOCK`), `.gpg` pour une clé binaire.
+La clé doit être lisible par l'utilisateur `_apt`. Son extension compte : `.asc` pour une clé en texte (`BEGIN PGP PUBLIC KEY BLOCK`), `.gpg` ou `.pgp` pour une clé binaire.
 
 > ⚠️ **Attention** : Debian 13 ne fournit plus `apt-key` ni `add-apt-repository` (`software-properties-common`), et APT ignore `/etc/apt/trusted.gpg`. Chaque dépôt déclare sa clé avec `Signed-By`.
 
 ### 🔁 Convertir et Entretenir
 
-| Commande                                            | Description                                                                              |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `sudo apt modernize-sources`                        | Convertit les `.list` en `.sources`, originaux en `.bak` ; options `[arch=…]` à reporter |
-| `sudo apt edit-sources debian.sources`              | Ouvre le fichier dans l'éditeur et vérifie sa syntaxe                                    |
-| `apt policy`                                        | Liste les dépôts actifs avec leur priorité                                               |
-| `extrepo search <mot>`, `sudo extrepo enable <nom>` | Cherche puis active un dépôt tiers connu, avec sa clé (paquet `extrepo`)                 |
+| Commande                                            | Description                                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `sudo apt modernize-sources`                        | Convertit les `.list` en `.sources`, originaux en `.bak` ; options `[arch=…]` à reporter                          |
+| `sudo apt edit-sources debian.sources`              | Ouvre le fichier dans l'éditeur et vérifie sa syntaxe                                                             |
+| `apt policy`                                        | Liste les dépôts actifs avec leur priorité                                                                        |
+| `extrepo search <mot>`, `sudo extrepo enable <nom>` | Cherche puis active un dépôt tiers connu, avec sa clé (paquet `extrepo` ; par défaut, logiciels libres seulement) |
 
 L'ancien format sur une ligne (`deb http://… trixie main` dans un `.list`) est déprécié. Il fonctionne encore et ne sera pas supprimé avant 2029.
 
@@ -321,12 +321,15 @@ apt list '?narrow(?installed, ?not(?origin(Debian)))'   # version installée abs
 | `Unable to locate package`              | Nom inexact (`apt search`), liste périmée (`sudo apt update`) ou composant absent (`contrib`, `non-free`) |
 | `Could not get lock… held by process N` | Attendre la fin du processus (`ps -fp N`), ne pas supprimer le verrou                                     |
 | `dpkg was interrupted`                  | `sudo dpkg --configure -a`                                                                                |
+| `dpkg returned an error code (1)`       | Corriger l'erreur affichée plus haut, puis `sudo dpkg --configure -a`                                     |
 | `Unmet dependencies`                    | `sudo apt --fix-broken install`                                                                           |
+| `you have held broken packages`         | Dépendance absente, trop ancienne ou bloquée : `apt policy` sur le nom qui suit `Depends:`                |
 | `very bad inconsistent state`           | `sudo apt reinstall <paquet>`, sinon `sudo dpkg --remove --force-remove-reinstreq <paquet>`               |
 | `Not upgrading` (paquets retenus)       | `apt-mark showhold`, puis `apt install -s <paquet>` pour voir la cause                                    |
 | `Missing key…` ou `NO_PUBKEY…`          | Clé absente, remplacée ou mal nommée : la reprendre chez l'éditeur                                        |
 | `SHA1 is not considered secure`         | Clé refusée depuis le 1er février 2026 : l'éditeur doit la renouveler                                     |
 | `Missing Signed-By…`                    | Simple avis : ajouter le champ `Signed-By` au bloc cité                                                   |
+| `Conflicting values… Signed-By`         | Dépôt déclaré deux fois avec deux clés : supprimer l'entrée en trop (souvent un `.list`)                  |
 | `404` pendant l'installation            | Liste périmée : `sudo apt update`, puis recommencer                                                       |
 | `Hash Sum mismatch`, `unexpected size`  | Miroir en cours de synchronisation : réessayer, sinon `sudo apt distclean` puis `update`                  |
 | `does not have a Release file`          | Suite absente de ce dépôt : corriger `Suites` ou `URIs`                                                   |
@@ -386,19 +389,19 @@ RUN apt-get update \
 
 ## 📁 Fichiers Importants
 
-| Chemin                              | Contenu                                                                               |
-| ----------------------------------- | ------------------------------------------------------------------------------------- |
-| `/etc/apt/sources.list.d/*.sources` | Dépôts au format deb822                                                               |
-| `/etc/apt/sources.list`             | Dépôts à l'ancien format sur une ligne, toujours lu                                   |
-| `/etc/apt/keyrings/`                | Clés ajoutées par l'administrateur (celles des paquets : `/usr/share/keyrings/`)      |
-| `/etc/apt/preferences.d/`           | Épinglage                                                                             |
-| `/etc/apt/apt.conf.d/`              | Configuration (ex. `APT::Install-Recommends "false";`, `Acquire::Retries "5";`)       |
-| `/etc/apt/auth.conf.d/*.conf`       | Accès aux dépôts privés : `machine <hôte> login <nom> password <secret>`              |
-| `/var/lib/apt/lists/`               | Listes téléchargées par `apt update` (cache des paquets : `/var/cache/apt/archives/`) |
-| `/var/lib/apt/extended_states`      | Marques « installé comme dépendance »                                                 |
-| `/var/lib/dpkg/status`              | État de tous les paquets, copié chaque jour dans `/var/backups/`                      |
-| `/var/log/apt/history.log`          | Opérations d'APT : date, commande, paquets (`term.log` : affichage complet)           |
-| `/var/log/dpkg.log`                 | Actions de dpkg, une par ligne                                                        |
+| Chemin                              | Contenu                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `/etc/apt/sources.list.d/*.sources` | Dépôts au format deb822                                                                 |
+| `/etc/apt/sources.list`             | Ancien format sur une ligne, toujours lu : à vider s'il fait doublon avec un `.sources` |
+| `/etc/apt/keyrings/`                | Clés ajoutées par l'administrateur (celles des paquets : `/usr/share/keyrings/`)        |
+| `/etc/apt/preferences.d/`           | Épinglage                                                                               |
+| `/etc/apt/apt.conf.d/`              | Configuration (ex. `APT::Install-Recommends "false";`, `Acquire::Retries "5";`)         |
+| `/etc/apt/auth.conf.d/*.conf`       | Accès aux dépôts privés, en mode 600 : `machine <hôte> login <nom> password <secret>`   |
+| `/var/lib/apt/lists/`               | Listes téléchargées par `apt update` (cache des paquets : `/var/cache/apt/archives/`)   |
+| `/var/lib/apt/extended_states`      | Marques « installé comme dépendance »                                                   |
+| `/var/lib/dpkg/status`              | État de tous les paquets, copié chaque jour dans `/var/backups/`                        |
+| `/var/log/apt/history.log`          | Opérations d'APT : date, commande, paquets (`term.log` : affichage complet)             |
+| `/var/log/dpkg.log`                 | Actions de dpkg, une par ligne                                                          |
 
 ---
 
@@ -411,11 +414,12 @@ zgrep -h '^Commandline' /var/log/apt/history.log*
 # Reproduire une sélection de paquets sur une autre machine
 apt-mark showmanual > paquets.txt
 xargs -a paquets.txt sudo apt-get install
-# Afficher les paquets les plus volumineux, en Kio
-dpkg-query -W -f='${Installed-Size}\t${Package}\n' | sort -rn | head
+# Afficher les paquets installés les plus volumineux, en Kio
+dpkg-query -W -f='${db:Status-Abbrev}${Installed-Size}\t${Package}\n' | grep '^.i' | sort -k2 -rn | head
 ```
 
 - **Configuration réelle** : `apt-config dump <clé>` affiche la valeur appliquée, par exemple pour `APT::Install-Recommends`.
+- **Derrière un proxy** : `Acquire::http::Proxy "http://proxy.example.com:3128";` dans `/etc/apt/apt.conf.d/80proxy`, valable aussi pour les dépôts HTTPS.
 - **Pagineur** : `show`, `list`, `search` et `policy` s'ouvrent dans un pagineur. `APT_PAGER=cat apt show <paquet>` s'en passe.
 - **Absents d'APT 3.0** : `apt why` et `apt history-list`, ajoutés dans la série 3.1. `apt rdepends --installed` et `history.log` en tiennent lieu.
 

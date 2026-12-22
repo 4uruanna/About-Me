@@ -33,14 +33,14 @@
 | **UX** (expérience utilisateur) | Tous les aspects de l'interaction avec une entreprise, ses services et ses produits |
 | **UI** (interface utilisateur)  | Composants et éléments visuels d'un produit : boutons, liens, champs, icônes        |
 
-Une UI irréprochable peut donner une UX médiocre : une recherche parfaite dans un catalogue incomplet, par exemple (définitions NN/G : [UX](https://www.nngroup.com/articles/definition-user-experience/), [UI](https://www.nngroup.com/articles/what-is-user-experience/)).
+Une UI irréprochable peut donner une UX médiocre : une recherche parfaite dans un catalogue incomplet, par exemple (définitions du Nielsen Norman Group : [UX](https://www.nngroup.com/articles/definition-user-experience/), [UI](https://www.nngroup.com/articles/what-is-user-experience/)).
 
 ### Critères Ergonomiques
 
 | Repère            | Détail                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------- |
 | **Publication**   | Rapport technique INRIA n° 156, version 2.1 (mai 1993), puis article de revue en 1997       |
-| **Origine**       | Base de plus de 800 recommandations d'ergonomie, organisée par tri de cartes                |
+| **Origine**       | Plus de 800 recommandations d'ergonomie (selon C. Bastien), organisées par tri de cartes    |
 | **Structure**     | 8 critères principaux, 18 critères élémentaires (ceux qui ne se subdivisent pas)            |
 | **Usage**         | Inspecter une interface, nommer les problèmes, justifier les corrections                    |
 | **Apport mesuré** | Étude pilote (1999) : 85,5 problèmes par évaluateur avec les critères, 56,5 sans (médianes) |
@@ -265,7 +265,7 @@ D'après les définitions et les commentaires du rapport n° 156.
 | Format attendu absent avant la saisie                           | 1.1 Incitation                    | 5.1 Protection : contrôle automatique des saisies          |
 | Aucune réaction après un clic                                   | 1.3 Feedback immédiat             | 1.1 Incitation : guide avant l'action                      |
 | Retour d'action illisible                                       | 1.3 Feedback immédiat             | 1.4 Lisibilité : exclut feedback et messages d'erreur      |
-| Message d'erreur trop long                                      | 5.2 Qualité des messages d'erreur | 2.1.1 Concision : exclut feedback et messages d'erreur     |
+| Message d'erreur trop long ou illisible                         | 5.2 Qualité des messages d'erreur | 2.1.1 Concision, 1.4 Lisibilité : excluent ces messages    |
 | Message d'erreur sans solution                                  | 5.2 Qualité des messages d'erreur | 1.1 Incitation : guide en situation normale                |
 | Libellé utile mais trop long                                    | 2.1.1 Concision                   | 2.2 Densité : porte sur l'ensemble de l'écran              |
 | Informations superflues à l'écran                               | 2.2 Densité informationnelle      | 2.1.1 Concision : porte sur un élément isolé               |
@@ -328,7 +328,7 @@ D'après les définitions et les commentaires du rapport n° 156.
 - [ ] **1.1 Incitation** : sur une page ouverte au hasard, on sait où l'on est et quoi faire ensuite
 - [ ] **1.1 Incitation** : chaque champ annonce son format, son unité et son caractère obligatoire
 - [ ] **1.2.1 Localisation** : en plissant les yeux, les groupes d'éléments restent reconnaissables
-- [ ] **1.2.2 Format** : liens, boutons et texte se distinguent à l'œil, même en niveaux de gris
+- [ ] **1.2.2 Format** : liens, boutons, textes et statuts se distinguent à l'œil, même en niveaux de gris
 - [ ] **1.3 Feedback immédiat** : avec un réseau ralenti, chaque clic produit aussitôt une réponse visible
 - [ ] **1.4 Lisibilité** : contraste mesuré d'au moins 4,5:1 (3:1 en grand texte), page lisible à 200 % de zoom
 - [ ] **2.1.1 Concision** : aucun mot ne peut être retiré d'un libellé sans en perdre le sens
@@ -399,7 +399,7 @@ Rapprochements indicatifs, propres à cette fiche : les référentiels n'ont ni 
 | Interligne que la page doit supporter                         | 1,5 × la taille du texte | 1.4.12 (AA) |
 | Longueur maximale des lignes                                  | 80 caractères            | 1.4.8 (AAA) |
 
-Niveaux : A (minimum), AA (exigé en France par le RGAA, avec A), AAA (le plus strict). Un contraste ne s'arrondit pas : 4,499:1 échoue. Cibles tactiles : 44 × 44 pt chez [Apple](https://developer.apple.com/design/human-interface-guidelines/buttons), 48 × 48 dp dans [Material Design](https://m3.material.io/foundations/designing/structure).
+Niveaux : A (minimum), AA (exigé avec A par le RGAA, en France, notamment pour le service public et les grandes entreprises), AAA (le plus strict). Un contraste ne s'arrondit pas : 4,499:1 échoue. Cibles tactiles : 44 × 44 pt chez [Apple](https://developer.apple.com/design/human-interface-guidelines/buttons), 48 × 48 dp dans [Material Design](https://m3.material.io/foundations/designing/structure).
 
 ### Temps de Réponse
 

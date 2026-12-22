@@ -25,7 +25,7 @@
 - [📚 Ressources Utiles](#-ressources-utiles)
 - [🎯 Commandes les Plus Utilisées](#-commandes-les-plus-utilisées)
 
-> 💡 Les commandes qui modifient le système s'exécutent en root : ajouter `sudo` devant, ou ouvrir un shell root (`sudo -i` ou `su -`). Sans root, `lsof`, `fuser` et `ss -p` cachent les processus des autres comptes : un port occupé peut sembler libre.
+> 💡 Les commandes qui modifient le système s'exécutent en root : ajouter `sudo` devant, ou ouvrir un shell root (`sudo -i` ou `su -`). Sans root, `lsof` et `fuser` ignorent les processus des autres comptes : un port occupé peut sembler libre. `ss -tulpn` montre le port, sans le nom du processus.
 
 ---
 
@@ -73,11 +73,11 @@ Pour limiter `/tmp` à 2 Go, lancer `systemctl edit tmp.mount` et ajouter sous `
 
 - Partir de Debian 12 uniquement : une version plus ancienne passe d'abord par 12.
 - Réinstaller une machine i386 en amd64 si le processeur le permet : i386 n'a plus ni noyau ni installateur.
-- Si `/boot` est une partition séparée : au moins 768 Mo, dont 300 Mo libres.
-- Lire d'abord les [problèmes connus](https://www.debian.org/releases/trixie/release-notes/issues.fr.html) : MariaDB, RabbitMQ, Dovecot et les VM arm64 dans le cloud demandent des étapes à part.
+- Place libre : comparer `df -h` à ce que `apt` annonce avant de confirmer. Si `/boot` est une partition séparée : au moins 768 Mo, dont 300 Mo libres.
+- Lire d'abord les [problèmes connus](https://www.debian.org/releases/trixie/release-notes/issues.fr.html) : MariaDB, RabbitMQ, Dovecot, les cartes réseau `i40e` et les VM arm64 dans le cloud demandent des étapes à part.
 - Désactiver les dépôts tiers et `bookworm-backports` avant de commencer.
 
-> ⚠️ **Attention** : à distance, travailler dans [tmux](./tmux.md) avec l'OpenSSH de Debian 12 à jour. Sinon, une coupure peut rendre la machine inaccessible en SSH. Si `tmux attach` échoue ensuite (`not a terminal`) : `/proc/$(pgrep 'tmux: server')/exe attach`.
+> ⚠️ **Attention** : à distance, prévoir une console de secours et travailler dans [tmux](./tmux.md), avec l'OpenSSH de Debian 12 à jour. Sinon, une coupure peut rendre la machine inaccessible en SSH. Si `tmux attach` échoue ensuite (`not a terminal`) : `/proc/$(pgrep 'tmux: server')/exe attach`.
 
 ```bash
 # 1. Dans un shell root, mettre Debian 12 à jour et contrôler son état
@@ -93,9 +93,10 @@ sed -i 's/bookworm/trixie/g' /etc/apt/sources.list       # ou sources.list.d/deb
 apt update
 apt upgrade --without-new-pkgs                           # sans ajout ni suppression
 apt full-upgrade
-# 4. Vérifier, puis redémarrer
+# 4. Vérifier avant de redémarrer ; si l'interface change de nom, corriger /etc/network/interfaces
 dpkg -l systemd-cryptsetup                               # requis si /etc/crypttab est utilisé
-udevadm test-builtin net_setup_link /sys/class/net/enp1s0   # futur nom ; s'il change, corriger /etc/network/interfaces
+udevadm test-builtin net_setup_link /sys/class/net/enp1s0   # futur nom (sauf carte i40e)
+sshd -t                                                  # puis, à distance, essayer une 2e connexion SSH
 systemctl reboot
 
 # 5. Nettoyer après le redémarrage
@@ -185,9 +186,12 @@ WantedBy=timers.target
 
 ```bash
 systemctl daemon-reload                       # relit les unités créées à la main
+systemctl start sauvegarde.service            # teste le script, qui doit être exécutable (chmod +x)
 systemctl enable --now sauvegarde.timer       # active le timer, pas le service
 systemd-analyze calendar 'Mon..Fri 08:30'     # teste une expression OnCalendar
 ```
+
+Pour un programme permanent, sans timer : remplacer `Type=oneshot` par `Restart=on-failure`, ajouter une section `[Install]` avec `WantedBy=multi-user.target`, puis lancer `systemctl enable --now` sur le service.
 
 ---
 
@@ -264,6 +268,7 @@ table inet filter {
         ct state established,related accept
         iif lo accept
         meta l4proto { icmp, ipv6-icmp } accept
+        ip6 saddr fe80::/10 udp dport 546 accept    # réponses DHCPv6
         tcp dport { 22, 80, 443 } accept
     }
 }
@@ -278,15 +283,17 @@ nft list ruleset                  # affiche les règles actives
 
 Plus simple, à la place de nftables : `apt install ufw`, `ufw allow ssh`, puis `ufw enable` (refuse les autres entrées).
 
-> ⚠️ **Attention** : autoriser SSH avant d'activer un pare-feu à distance. `flush ruleset` efface aussi les règles des autres outils.
+Les ports que [Docker](./docker.md) publie (`-p 8080:80`) échappent à ces règles comme à `ufw` : écrire `-p 127.0.0.1:8080:80` pour les garder en local.
 
-| Commande                               | Description                                                                               |
-| -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `dpkg-reconfigure unattended-upgrades` | Active les mises à jour automatiques (paquet `unattended-upgrades`), voir [APT](./apt.md) |
-| `needrestart`                          | Repère les services à relancer et un noyau en attente (paquet `needrestart`)              |
-| `aa-status`                            | Liste les profils d'AppArmor, activé par défaut                                           |
-| `journalctl -k -g 'apparmor="DENIED"'` | Affiche les accès bloqués par AppArmor                                                    |
-| `apt install fail2ban`                 | Bannit les IP après des échecs SSH, sans réglage                                          |
+> ⚠️ **Attention** : à distance, autoriser d'abord le port réel de SSH (ici 22), puis tester une nouvelle connexion avant de fermer la session. `flush ruleset` efface aussi les règles des autres outils, dont celles de Docker.
+
+| Commande                               | Description                                                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `dpkg-reconfigure unattended-upgrades` | Active les mises à jour automatiques (paquet `unattended-upgrades`), voir [APT](./apt.md)                            |
+| `needrestart`                          | Repère les services à relancer et un noyau en attente (paquet `needrestart`)                                         |
+| `aa-status`                            | Liste les profils d'AppArmor, activé par défaut                                                                      |
+| `journalctl -k -g 'apparmor="DENIED"'` | Affiche les accès bloqués par AppArmor                                                                               |
+| `apt install fail2ban`                 | Bannit les IP après des échecs SSH (autre port que 22 : `port = 2222` sous `[sshd]` dans `/etc/fail2ban/jail.local`) |
 
 Clés, durcissement de `sshd` et tunnels : voir [SSH](./ssh.md).
 
@@ -300,6 +307,7 @@ Clés, durcissement de `sshd` et tunnels : voir [SSH](./ssh.md).
 | `df -hT`                              | Affiche l'espace libre par système de fichiers (`df -i` : les inodes)         |
 | `du -xh -d 1 /var \| sort -h`         | Trie les dossiers de `/var` par taille                                        |
 | `lsof +L1`                            | Liste les fichiers supprimés mais encore ouverts                              |
+| `cfdisk /dev/sdb`                     | Partitionne un disque ; rien n'est écrit avant « Write » (paquet `fdisk`)     |
 | `mount /dev/sdb1 /mnt`                | Monte une partition (`umount /mnt` la démonte)                                |
 | `fuser -vm /mnt`                      | Liste les processus qui empêchent le démontage (paquet `psmisc`)              |
 | `fsck -f /dev/sdb1`                   | Vérifie un système de fichiers démonté                                        |
@@ -381,11 +389,11 @@ Dans le menu GRUB (clavier en général QWERTY) : touche `e`, ajouter un paramè
 | Paramètre                    | Effet                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
 | `rescue`                     | Monte les disques et ouvre un shell root, sans les services |
-| `emergency`                  | Ouvre un shell root avec la racine seule                    |
+| `emergency`                  | Ouvre un shell root avec la racine seule, en lecture seule  |
 | `systemd.mask=nginx.service` | Démarre sans le service indiqué                             |
 | `init=/bin/bash`             | Remplace systemd par un shell root, sans mot de passe       |
 
-> ⚠️ **Attention** : `rescue` et `emergency` demandent le mot de passe root. S'il n'y en a pas (compte root verrouillé), ajouter aussi `SYSTEMD_SULOGIN_FORCE=1`.
+> ⚠️ **Attention** : `rescue` et `emergency` demandent le mot de passe root (clavier souvent en QWERTY avec `emergency`). S'il n'y en a pas (compte root verrouillé), ajouter aussi `SYSTEMD_SULOGIN_FORCE=1`.
 
 ### Réinitialiser le Mot de Passe Root
 
@@ -398,6 +406,10 @@ reboot -f                         # -f obligatoire : systemd ne tourne pas dans 
 ```
 
 ### Réparer depuis un Système Live
+
+Préparer la clé USB sur un autre poste, avec une [image live](https://www.debian.org/CD/live/) : `cp debian.iso /dev/sdX && sync` (même commande pour l'image d'installation).
+
+> ⚠️ **Attention** : cette commande efface toute la clé. `/dev/sdX` est la clé entière, démontée, pas une partition (voir `lsblk`).
 
 ```bash
 mount /dev/sda2 /mnt              # racine, puis /boot s'il est séparé (voir lsblk -f)
