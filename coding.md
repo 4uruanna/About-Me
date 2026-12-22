@@ -33,7 +33,12 @@ You can directly download them from my **[skills directory](./skills/)**.
 
 ### CHEATSHEETS
 
+- **[APT](./cheatsheets/apt.md)**
+- **[Debian 13](./cheatsheets/debian.md)**
+- **[REAPER](./cheatsheets/reaper.md)**
+- **[SSH](./cheatsheets/ssh.md)**
 - **[Tmux](./cheatsheets/tmux.md)**
+- **[UX/UI](./cheatsheets/ux-ui.md)**
 
 ### CURIOSITY
 
